@@ -232,6 +232,15 @@ test("the note check runs every part, reads the repository's settings and says w
   assert.match(text, /NOT SUPPORTED/);
   assert.match(text, /Fix each part that fails/);
 
+  const { readConfig } = await import("../lib/gate.mjs");
+  git("checkout", "-q", "-b", "older", "main");
+  git("rm", "-q", ".ask-kit/cite.json");
+  git("commit", "-qm", "a branch cut before the settings");
+  const older = readConfig(root, "main");
+  assert.equal(older.file, ".ask-kit/cite.json on main", "a branch without the settings file reads them from its base");
+  assert.equal(older.values.maxFiles, 1);
+  git("checkout", "-q", "note");
+
   const off = await c.gate({ lint: "off", citations: false, pinned: ["guild/thieves"] });
   assert.equal(off.ok, true, "parameters override the repository's settings");
   assert.match(c.gateText(off), /PASSES/);

@@ -105,7 +105,8 @@ What differs per repository goes in `.ask-kit/cite.json` at its root; parameters
 }
 ```
 
-Without `notes` or `maxFiles` the scope part is not run and `path` must name the note. `pinned`
+A branch cut before the file was added reads it from the base branch. Without `notes` or
+`maxFiles` the scope part is not run and `path` must name the note. `pinned`
 takes `owner/repo`, `*/repo` (that repository under any owner, so its forks too) or `*`, and
 defaults to `["*"]`, every GitHub repository; `lint: "off"` and `citations: false` turn a part off.
 

@@ -1,0 +1,65 @@
+id = "temet.cite"
+name = "cite"
+version = "0.1.0"
+min_ask_kit = "0.9.0"
+requires = ["git"]
+says = "whether a cited source supports a sentence: does the web page, the file in a repository at a commit, or the AWS Price List entry that a sentence cites say what the sentence says (supported, not supported or unsure, with Jev's confidence and the passage checked); and which sentences of a markdown note, design note, README or doc misstate their cited sources, so they are fixed before the note is pushed"
+keywords = ["cite", "citations?", "cited sources?", "misstates?( its)? sources?", "source (supports?|says)", "fact.?check", "check (the |its )?(sources|citations)"]
+patterns = [
+  '\b(does|do) (the |its |this |that )?(cited )?(source|page|link|file|citation)s? (say|support|back|state)\b',
+  '\b(sentences?|claims?|facts?)\b.*\b(misstate|not (supported|backed)|unsupported)\b.*\b(sources?|citations?)\b',
+  '\bcheck (the )?(citations|cited sources|sources) (of|in)\b',
+]
+route_hint = "whether a cited source says what a sentence says, or which sentences of a note misstate their cited sources, is cite; what a web page says about a topic is web; what this repository's code does is code; what an AWS service costs is aws; prose style and plain-writing rules are writing"
+cite = "the source address with the lines or heading of the passage checked, and Jev's noul for it"
+instructions = "instructions.md"
+scripts = "scripts"
+bench = "bench/questions.json"
+reads = ["git show", "gh api repos"]
+
+[[settings]]
+key = "WORKDIR"
+about = "the folder relative note paths and relative sources are read from; by default the folder the agent runs in"
+detect = ["node", "-e", "process.stdout.write(process.cwd())"]
+
+[[settings]]
+key = "JEV_KEY_FILE"
+about = "a KEY=value file holding the OpenRouter key Jev is called with (the kit reads the key there at each call and never shows it); left out, the key comes from the JEV_KEY_ENV variable"
+
+[[settings]]
+key = "JEV_KEY_VAR"
+about = "the name of the key's line in JEV_KEY_FILE"
+default = "OPENROUTER_API_KEY"
+
+[[settings]]
+key = "JEV_KEY_ENV"
+about = "the environment variable holding the OpenRouter key when JEV_KEY_FILE is not set"
+default = "OPENROUTER_API_KEY"
+
+[[settings]]
+key = "JEV_MODEL"
+about = "the Jev model on OpenRouter; pinned so answers do not change under the thresholds"
+default = "typesafe/jev-1.14-20261014"
+
+[[settings]]
+key = "JEV_CONCURRENCY"
+about = "Jev requests at once when a note is checked"
+default = "6"
+
+[[settings]]
+key = "CITE_REPOS"
+about = "local clones to read repository sources from, as owner/repo=/path pairs separated by commas; without one, clones beside the note's repository (and beside its main checkout) are found by their git remote"
+
+[[settings]]
+key = "WEB_KIT_DIR"
+about = "the web kit's folder, used to fetch and convert pages; by default the web kit installed beside this one"
+
+[[settings]]
+key = "AWS_KIT_DIR"
+about = "the aws kit's folder, used to read AWS Price List files; by default the aws kit installed beside this one"
+
+[[sources]]
+kind = "module"
+name = "cite"
+module = "cite.mjs"
+api = "api.d.ts"

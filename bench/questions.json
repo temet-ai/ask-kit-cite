@@ -1,0 +1,9 @@
+{
+  "about": "Questions agents asked by hand while reviewing notes: does the cited page or file say what this sentence says. The sources are public pages and files so anyone can run it; each check makes one Jev request through OpenRouter (a fraction of a cent) and needs the key the kit's settings name. The `do` entries run a script with no model.",
+  "questions": [
+    { "id": "supported-page", "q": "Does https://docs.python.org/3/library/functions.html#round support this sentence: \"round() rounds a value halfway between two integers to the even one.\"?", "expect": ["\\bsupported\\b", "noul|confidence", "even"] },
+    { "id": "misstated-page", "q": "Does https://docs.python.org/3/library/functions.html#round support this sentence: \"round(2.5) returns 3, because round() always rounds halves up.\"?", "expect": ["not supported|unsupported|does not", "noul|confidence"] },
+    { "id": "file-at-commit", "q": "Does the file https://github.com/temet-ai/ask-kit-aws/blob/39a2b8d059d9461c45c951113c765cf128d632c1/lib/pricelist.mjs say that downloaded price files are kept for a day?", "expect": ["\\bsupported\\b", "24|day|MAX_AGE"] },
+    { "id": "shot-check", "do": "check", "params": { "sentence": "round() rounds a value halfway between two integers to the even one.", "source": "https://docs.python.org/3/library/functions.html#round" }, "expect": ["\"verdict\":\\s*\"supported\""] }
+  ]
+}

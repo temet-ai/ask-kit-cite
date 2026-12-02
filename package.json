@@ -1,0 +1,7 @@
+{
+  "name": "ask-kit-cite",
+  "private": true,
+  "type": "module",
+  "description": "Whether a cited source supports a sentence, and which sentences of a markdown note misstate their sources, judged by Jev one passage at a time",
+  "scripts": { "test": "node --test test/" }
+}

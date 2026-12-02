@@ -11,6 +11,8 @@ import { pick } from "./lib/passages.mjs";
 import { makeSources } from "./lib/sources.mjs";
 import { makeJev } from "./lib/jev.mjs";
 import { request, decide, MAX_PASSAGES, YES, NO } from "./lib/judge.mjs";
+import { makeGate } from "./lib/gate.mjs";
+import { unpinned } from "./lib/pins.mjs";
 
 const PER_SOURCE = 3;
 const ONE_SOURCE = 5;
@@ -29,7 +31,7 @@ function whereOf(p, doc) {
   return [p.under, lines].filter(Boolean).join(", ") || doc.title || "";
 }
 
-export function makeCite({ settings = {}, push = () => {}, kitDir, fetchFn, exec, webGet, priceLib } = {}) {
+export function makeCite({ settings = {}, push = () => {}, kitDir, config = {}, fetchFn, exec, webGet, priceLib, importer } = {}) {
   const sources = makeSources({ settings, kitDir, push, exec, webGet, priceLib, ...(fetchFn ? { fetchFn } : {}) });
   const jev = makeJev({ settings, ...(fetchFn ? { fetchFn } : {}) });
   const workdir = path.resolve(settings.WORKDIR || process.cwd());
@@ -126,7 +128,13 @@ export function makeCite({ settings = {}, push = () => {}, kitDir, fetchFn, exec
     };
   }
 
-  return { check, note, claims, read: (address, o = {}) => sources.read(address, { base: workdir, ...o }), passages: async (sentence, address, o = {}) => (await gather(claimText(sentence), [].concat(address), o.base ? path.resolve(workdir, o.base) : workdir)).passages, thresholds: { yes: YES, no: NO }, model: jev.model, key: jev.keySource };
+  const api = { check, note, claims, read: (address, o = {}) => sources.read(address, { base: workdir, ...o }), passages: async (sentence, address, o = {}) => (await gather(claimText(sentence), [].concat(address), o.base ? path.resolve(workdir, o.base) : workdir)).passages, thresholds: { yes: YES, no: NO }, model: jev.model, key: jev.keySource };
+  const g = makeGate({ cite: api, report, settings, config, kitDir, push, ...(importer ? { importer } : {}) });
+  api.unpinned = (file, repos = ["*"]) => unpinned(fs.readFileSync(path.resolve(workdir, file), "utf8"), repos);
+  api.gate = g.gate;
+  api.gateText = g.text;
+  api.gateSettings = g.readConfig;
+  return api;
 }
 
 /** A note's result as text a person reads: the unsupported and unsure claims, each with the passage that decided. */
@@ -160,6 +168,6 @@ export function report(r) {
   return out.join("\n");
 }
 
-export function make({ settings = {}, push = () => {}, kitDir } = {}) {
-  return makeCite({ settings, push, kitDir });
+export function make({ settings = {}, push = () => {}, kitDir, config } = {}) {
+  return makeCite({ settings, push, kitDir, config });
 }

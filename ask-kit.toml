@@ -3,7 +3,7 @@ name = "cite"
 version = "0.1.0"
 min_ask_kit = "0.9.0"
 requires = ["git"]
-says = "whether a cited source supports a sentence: does the web page, the file in a repository at a commit, or the AWS Price List entry that a sentence cites say what the sentence says (supported, not supported or unsure, with Jev's confidence and the passage checked); and which sentences of a markdown note, design note, README or doc misstate their cited sources, so they are fixed before the note is pushed"
+says = "whether a cited source supports a sentence: does the web page, the file in a repository at a commit, or the AWS Price List entry that a sentence cites say what the sentence says (supported, not supported or unsure, with Jev's confidence and the passage checked); and which sentences of a markdown note, design note, README or doc misstate their cited sources, so they are fixed before the note is pushed; and the whole check a note must pass before it is pushed or merged (the branch changes only its note, slop-lint passes, links to repository files name a commit, no cited sentence is unsupported), run as one command"
 keywords = ["cite", "citations?", "cited sources?", "misstates?( its)? sources?", "source (supports?|says)", "fact.?check", "check (the |its )?(sources|citations)"]
 patterns = [
   '\b(does|do) (the |its |this |that )?(cited )?(source|page|link|file|citation)s? (say|support|back|state)\b',
@@ -57,6 +57,14 @@ about = "the web kit's folder, used to fetch and convert pages; by default the w
 [[settings]]
 key = "AWS_KIT_DIR"
 about = "the aws kit's folder, used to read AWS Price List files; by default the aws kit installed beside this one"
+
+[[settings]]
+key = "GIT_KIT_DIR"
+about = "the git kit's folder, whose scope check the note check uses; by default the git kit installed beside this one"
+
+[[settings]]
+key = "WRITING_KIT_DIR"
+about = "the writing kit's folder, whose slop-lint gate the note check uses; by default the writing kit installed beside this one"
 
 [[sources]]
 kind = "module"

@@ -15,6 +15,8 @@ Questions it answers:
 - Does this page say what my sentence says?
 - Does this file, at this commit, back this sentence?
 - Which sentences of this design note misstate their sources?
+- Is this note ready to push: does the branch change only the note, does slop-lint pass, do its
+  links to repository files name a commit, and is every cited sentence supported?
 
 ## Install
 
@@ -42,7 +44,7 @@ Set these in ask-kit's config under `domains.cite.settings`, or as environment v
 | `JEV_MODEL` | the Jev model | `typesafe/jev-1.14-20261014` |
 | `JEV_CONCURRENCY` | Jev requests at once when a note is checked | `6` |
 | `CITE_REPOS` | local clones for repository sources, as `owner/repo=/path` pairs separated by commas | found beside the note's repository |
-| `WEB_KIT_DIR`, `AWS_KIT_DIR` | where the web and aws kits are | beside this kit |
+| `WEB_KIT_DIR`, `AWS_KIT_DIR`, `GIT_KIT_DIR`, `WRITING_KIT_DIR` | where the web, aws, git and writing kits are | beside this kit |
 
 The kit reads the key from where the settings point at each call, so a changed key works without a
 restart. It never returns, logs or copies the key.
@@ -65,6 +67,46 @@ ask-kit run cite note path="$PWD/docs/design.md" text=true fail=true   # exits 1
 
 A plain `ask` works too: "Does https://... say that ...?", or "Which sentences of docs/x.md
 misstate their sources?".
+
+## The note check
+
+`gate` is the whole check a note must pass before it is pushed or merged, as one command for a
+pre-push step, a CI job or a merge stage:
+
+```sh
+ask-kit run cite gate                       # the note is found among the branch's changes
+ask-kit run cite gate path=docs/design.md   # or named
+```
+
+It runs four parts and reports each as passes, FAILS or not run:
+
+| Part | What it checks | Which kit |
+|---|---|---|
+| scope | the branch changes only files matching `notes`, at most `maxFiles` of them, and the named note among them | git (`scope`) |
+| writing | `slop-lint` finds nothing at the `lint` severity or above, as `slop-lint --fail-on` decides | writing (`gate`) |
+| pinned links | every link to a file of a `pinned` repository (`github.com/<o>/<r>/blob/<ref>/...`, `tree`, `raw`, `raw.githubusercontent.com`) names a commit, not a branch: a branch link drifts from what the note cited | this kit |
+| citations | no cited sentence is not supported by its source; unsure ones are printed, not failed | this kit (`note`) |
+
+It exits 1 when a part fails, with what to fix under each. A part that cannot run here (a kit not
+installed, `slop-lint` missing, no Jev key or no answer from Jev for any sentence) is reported as
+not run and does not fail the check.
+
+What differs per repository goes in `.ask-kit/cite.json` at its root; parameters (`base`, `notes`,
+`max_files`, `pinned`, `lint`, `citations`) override it:
+
+```json
+{
+  "notes": "^docs/[a-z0-9-]*\\.md$",
+  "maxFiles": 1,
+  "base": "origin/main",
+  "pinned": ["owner/repo"],
+  "lint": "error",
+  "citations": true
+}
+```
+
+Without `notes` or `maxFiles` the scope part is not run and `path` must name the note. `pinned`
+defaults to `["*"]`, every GitHub repository; `lint: "off"` and `citations: false` turn a part off.
 
 ## What a source can be
 

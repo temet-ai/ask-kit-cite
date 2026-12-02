@@ -183,3 +183,73 @@ test("when the passages together decided, the report quotes the closest one and 
   assert.match(text, /also read \(noul 0.1\): s, Pay/);
   assert.ok(!text.includes("thirty dollars"));
 });
+
+test("links to repository files that name a branch are found; commits pass", async () => {
+  const { unpinned } = await import("../lib/pins.mjs");
+  const text = [
+    "See [bells](https://github.com/watch/house/blob/main/bells.tf#L2) and [lamps](https://github.com/watch/house/blob/0a1b2c3d/lamps.tf).",
+    "[raw]: https://raw.githubusercontent.com/watch/house/dev/rota.json",
+    "Other repository: https://github.com/guild/thieves/tree/main/docs",
+  ].join("\n");
+  assert.deepEqual(unpinned(text, ["watch/house"]).map((u) => [u.line, u.ref]), [[1, "main"], [2, "dev"]]);
+  assert.deepEqual(unpinned(text).map((u) => u.repo), ["watch/house", "watch/house", "guild/thieves"], "every GitHub repository by default");
+});
+
+test("the note check runs every part, reads the repository's settings and says what to fix", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cite-gate-"));
+  const git = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } }).trim();
+  fs.mkdirSync(path.join(root, "docs"));
+  fs.mkdirSync(path.join(root, ".ask-kit"));
+  fs.writeFileSync(path.join(root, ".ask-kit", "cite.json"), JSON.stringify({ notes: "^docs/[a-z-]+\\.md$", maxFiles: 1, pinned: ["watch/house"] }));
+  git("init", "-q", "-b", "main");
+  git("add", ".");
+  git("commit", "-qm", "settings");
+  git("checkout", "-q", "-b", "note");
+  fs.writeFileSync(path.join(root, "docs", "pay.md"), "# Pay\n\nA constable is paid forty dollars a month ([handbook][h], checked 2026-11-30).\n\nThe rota is in [the house](https://github.com/watch/house/blob/main/rota.md).\n\n[h]: https://example.test/handbook\n");
+  git("add", ".");
+  git("commit", "-qm", "pay");
+  const scopes = [];
+  const importer = async (file) => {
+    if (file.endsWith("git.mjs")) return { makeGit: ({ cwd }) => ({ scope: async (o) => (scopes.push({ cwd, ...o }), { ok: true, changed: ["docs/pay.md"], outside: [], problems: [] }) }) };
+    return { make: () => ({ gate: async () => ({ ok: false, failOn: "error", findings: [{ line: 3 }] }), gateText: () => "slop-lint (fails on error): 1 finding(s). Fix each:\nline 3:1 P-TEST (error)" }) };
+  };
+  const kits = fs.mkdtempSync(path.join(os.tmpdir(), "cite-kits-"));
+  for (const k of ["git", "writing"]) {
+    fs.mkdirSync(path.join(kits, k));
+    fs.writeFileSync(path.join(kits, k, "ask-kit.toml"), `name = "${k}"\n`);
+  }
+  const c = makeCite({ settings: { JEV_KEY_ENV: "CITE_TEST_KEY", WORKDIR: root, GIT_KIT_DIR: path.join(kits, "git"), WRITING_KIT_DIR: path.join(kits, "writing") }, webGet, fetchFn: fakeJev(), importer });
+  const r = await c.gate({});
+  assert.equal(r.note, "docs/pay.md", "the note is found among the branch's changes");
+  assert.equal(r.settings, ".ask-kit/cite.json");
+  assert.deepEqual(scopes[0].allow, ["^docs/[a-z-]+\\.md$"]);
+  assert.equal(scopes[0].max, 1);
+  assert.deepEqual(r.parts.map((p) => [p.name, p.status]), [["scope", "pass"], ["writing", "fail"], ["pinned links", "fail"], ["citations", "fail"]]);
+  const text = c.gateText(r);
+  assert.match(text, /: FAILS \(writing, pinned links, citations\)/);
+  assert.match(text, /line 5: github\.com\/watch\/house\/blob\/main/);
+  assert.match(text, /NOT SUPPORTED/);
+  assert.match(text, /Fix each part that fails/);
+
+  const off = await c.gate({ lint: "off", citations: false, pinned: ["guild/thieves"] });
+  assert.equal(off.ok, true, "parameters override the repository's settings");
+  assert.match(c.gateText(off), /PASSES/);
+
+  const missing = makeCite({ settings: { WORKDIR: root, GIT_KIT_DIR: "/nonexistent", WRITING_KIT_DIR: "/nonexistent" }, webGet, fetchFn: fakeJev(), importer: async () => ({}) });
+  const m = await missing.gate({ path: "docs/pay.md", citations: false, pinned: ["guild/thieves"] });
+  assert.equal(m.ok, true, "a part that cannot run is reported and does not fail");
+  assert.deepEqual(m.parts.filter((p) => p.status === "not run" && !/turned off/.test(p.why)).map((p) => p.name).sort(), ["scope", "writing"]);
+  assert.match(missing.gateText(m), /PASSES \(not run: scope, writing\)/);
+});
+
+test("the note check reports citations as not run when Jev cannot be asked", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cite-nokey-"));
+  fs.writeFileSync(path.join(root, "pay.md"), "# Pay\n\nA constable is paid forty dollars a month ([handbook](https://example.test/handbook)).\n");
+  delete process.env.CITE_ABSENT_KEY;
+  const c = makeCite({ settings: { JEV_KEY_ENV: "CITE_ABSENT_KEY", WORKDIR: root }, webGet, importer: async () => ({}) });
+  const r = await c.gate({ path: "pay.md", lint: "off" });
+  const cites = r.parts.find((p) => p.name === "citations");
+  assert.equal(cites.status, "not run");
+  assert.match(cites.why, /no OpenRouter key/);
+  assert.equal(r.ok, true);
+});

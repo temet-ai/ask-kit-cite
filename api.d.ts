@@ -43,6 +43,18 @@ declare const cite: {
   // The passages the kit would send to Jev for a sentence and its sources, without asking Jev.
   passages(sentence: string, address: string | string[], o?: { base?: string }): Promise<(Passage & { score: number; from?: number; to?: number; under?: string })[]>;
 
+  // Links in a file to files of the named repositories ("owner/repo", or "*" for all) whose ref is not a commit.
+  unpinned(path: string, repos?: string[]): { line: number; repo: string; ref: string; link: string }[];
+
+  // The note check: scope (git kit), slop-lint (writing kit), pinned links, citations. Settings from the repository's .ask-kit/cite.json,
+  // o over them. A part that cannot run here is "not run" and does not fail. ok is false when any part fails.
+  gate(o?: { path?: string; base?: string; notes?: string; maxFiles?: number; pinned?: string[]; lint?: "info" | "warn" | "error" | "off"; citations?: boolean }): Promise<{
+    root: string; settings: string | null; base: string; note: string | null; ok: boolean;
+    parts: { name: "settings" | "scope" | "writing" | "pinned links" | "citations"; status: "pass" | "fail" | "not run"; summary?: string; detail?: string | null; why?: string; result?: any }[];
+  }>;
+  gateText(r: object): string;    // the gate's result as the report a person reads
+  gateSettings(): { file: string | null; values: object; error?: string };
+
   thresholds: { yes: number; no: number };
   model: string;   // the Jev model it calls
   key: string;     // where the OpenRouter key is read from, in words (never the key)

@@ -69,9 +69,19 @@ lines. `report()` writes the text a person reads. Scripts: `check` (one sentence
 (`path`, `only`, `text`, `fail`: with `fail` the shot throws the report when any sentence is not
 supported).
 
+`lib/pins.mjs` finds links to repository files whose ref is not 7 to 40 hex characters, for named
+repositories or all. `lib/gate.mjs` is the note check: it reads `.ask-kit/cite.json` at the
+repository root (parameters over it), loads the git kit's `makeGit` and the writing kit's `make`
+from their folders (`kitFolder`: the setting, beside this kit, then ask-kit's kits folder), runs
+`git.scope` when `notes` or `maxFiles` is set (finding the note among the changes when no `path` is
+given), then the writing kit's `gate`, the pin check and `note` at once. A kit that is missing, has
+no such function or throws makes its part "not run", never a failure. Script `gate` (`path`, `base`,
+`notes`, `max_files`, `pinned`, `lint`, `citations`; `fail` and `text` default to true).
+
 Tests: `test/markdown.test.mjs` (the parser), `test/passages.test.mjs` (picking),
 `test/cite.test.mjs` (verdicts, notes, key handling, sources over a temporary git repository and a
-stand-in price reader, with a stand-in for Jev).
+stand-in price reader, with a stand-in for Jev; pinned links; the note check over a temporary
+repository with stand-ins for the git and writing kits).
 
 ## Bench
 

@@ -138,11 +138,20 @@ export function report(r) {
     const lines = [`line ${c.line}${c.noul != null ? ` (noul ${c.noul}, confidence ${c.confidence})` : ""}${c.carried ? " [no citation of its own; checked against the next one]" : ""}: ${c.claim}`];
     if (c.reason) lines.push(`  why: ${c.reason}`);
     for (const u of c.unread ?? []) lines.push(`  could not read ${u.source}: ${u.error}`);
-    const ps = c.passage?.passages ?? (c.passage ? [c.passage] : []);
-    for (const p of ps) {
-      lines.push(`  source: ${p.source}${p.where ? `, ${p.where}` : ""}`);
+    const quote = (p, label = "source") => {
+      lines.push(`  ${label}: ${p.source}${p.where ? `, ${p.where}` : ""}`);
       for (const l of String(p.text).split("\n")) lines.push(`  | ${l}`);
+    };
+    const ps = c.passage?.passages;
+    if (!ps) {
+      if (c.passage) quote(c.passage);
+      return lines.join("\n");
     }
+    // Decided by the passages together: quote the one Jev rated closest, and name where the others are.
+    const noulOf = (i) => c.nouls?.[`P${i + 1}`] ?? 0;
+    const best = ps.reduce((b, _, i) => (noulOf(i) > noulOf(b) ? i : b), 0);
+    quote(ps[best], `closest passage (noul ${noulOf(best)})`);
+    ps.forEach((p, i) => i !== best && lines.push(`  also read (noul ${noulOf(i)}): ${p.source}${p.where ? `, ${p.where}` : ""}`));
     return lines.join("\n");
   };
   if (r.unsupported.length) out.push("", "NOT SUPPORTED: the cited source does not say this. Fix the sentence or its citation.", ...r.unsupported.map(item));

@@ -171,3 +171,15 @@ test("a price list source is read through the price list reader, rows that share
   const ps = await cite({ extra: { priceLib } }).passages("A bell ring costs $0.06 per ring", "aws-price:AmazonBells/eu-west-2");
   assert.match(ps[0].text.split("\n")[0], /EU-BellRing \| \$0.06 per ring \| 0.06 USD per Ring/);
 });
+
+test("when the passages together decided, the report quotes the closest one and names the rest", () => {
+  const text = report({
+    note: "watch.md", claims: 1, supported: 0, skipped: 0, warnings: [], model: "m", ms: 1000,
+    unsure: [],
+    unsupported: [{ line: 3, noul: 0.2, confidence: 0.6, claim: "The bell rings at six", nouls: { P1: 0.1, P2: 0.25, together: 0.2 },
+      passage: { source: "the passages together", passages: [{ source: "s", where: "Pay", text: "thirty dollars" }, { source: "s", where: "Bells", text: "The bell rings at seven." }] } }],
+  });
+  assert.match(text, /closest passage \(noul 0.25\): s, Bells\n {2}\| The bell rings at seven\./);
+  assert.match(text, /also read \(noul 0.1\): s, Pay/);
+  assert.ok(!text.includes("thirty dollars"));
+});

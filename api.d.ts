@@ -46,11 +46,11 @@ declare const cite: {
   // Links in a file to files of the named repositories ("owner/repo", "*/repo" for any owner, or "*" for all) whose ref is not a commit.
   unpinned(path: string, repos?: string[]): { line: number; repo: string; ref: string; link: string }[];
 
-  // The note check: scope (git kit), slop-lint (writing kit), pinned links, citations. Settings from the repository's .ask-kit/cite.json,
-  // o over them. A part that cannot run here is "not run" and does not fail. ok is false when any part fails.
-  gate(o?: { path?: string; base?: string; notes?: string; maxFiles?: number; pinned?: string[]; lint?: "info" | "warn" | "error" | "off"; citations?: boolean }): Promise<{
-    root: string; settings: string | null; base: string; note: string | null; ok: boolean;
-    parts: { name: "settings" | "scope" | "writing" | "pinned links" | "citations"; status: "pass" | "fail" | "not run"; summary?: string; detail?: string | null; why?: string; result?: any }[];
+  // The citation check: pinned links, then citations. Settings from the repository's .ask-kit/cite.json (from base when the branch has none),
+  // o over them. Citations that cannot be asked of Jev are "not run" and do not fail. ok is false when any part fails.
+  gate(o: { path: string; base?: string; pinned?: string[]; citations?: boolean }): Promise<{
+    root: string; settings: string | null; note: string; ok: boolean;
+    parts: { name: "settings" | "pinned links" | "citations"; status: "pass" | "fail" | "not run"; summary?: string; detail?: string | null; why?: string; result?: any }[];
   }>;
   gateText(r: object): string;    // the gate's result as the report a person reads
   gateSettings(): { file: string | null; values: object; error?: string };

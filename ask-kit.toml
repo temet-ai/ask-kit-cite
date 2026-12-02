@@ -3,14 +3,14 @@ name = "cite"
 version = "0.1.0"
 min_ask_kit = "0.9.0"
 requires = ["git"]
-says = "whether a cited source supports a sentence: does the web page, the file in a repository at a commit, or the AWS Price List entry that a sentence cites say what the sentence says (supported, not supported or unsure, with Jev's confidence and the passage checked); and which sentences of a markdown note, design note, README or doc misstate their cited sources, so they are fixed before the note is pushed; and the whole check a note must pass before it is pushed or merged (the branch changes only its note, slop-lint passes, links to repository files name a commit, no cited sentence is unsupported), run as one command"
+says = "whether a cited source supports a sentence: does the web page, the file in a repository at a commit, or the AWS Price List entry that a sentence cites say what the sentence says (supported, not supported or unsure, with Jev's confidence and the passage checked); and which sentences of a markdown note, design note, README or doc misstate their cited sources, so they are fixed before the note is pushed; and the citation check a note must pass before it is pushed or merged (links to repository files name a commit, no cited sentence is unsupported), run as one command"
 keywords = ["cite", "citations?", "cited sources?", "misstates?( its)? sources?", "source (supports?|says)", "fact.?check", "check (the |its )?(sources|citations)"]
 patterns = [
   '\b(does|do) (the |its |this |that )?(cited )?(source|page|link|file|citation)s? (say|support|back|state)\b',
   '\b(sentences?|claims?|facts?)\b.*\b(misstate|not (supported|backed)|unsupported)\b.*\b(sources?|citations?)\b',
   '\bcheck (the )?(citations|cited sources|sources) (of|in)\b',
 ]
-route_hint = "whether a cited source says what a sentence says, or which sentences of a note misstate their cited sources, is cite; what a web page says about a topic is web; what this repository's code does is code; what an AWS service costs is aws; prose style and plain-writing rules are writing"
+route_hint = "cite answers whether a cited source says what a sentence says, which sentences of a note misstate their cited sources, and whether a note's links to repository files name a commit; it checks a citation, it does not answer what a page or a codebase says in general"
 cite = "the source address with the lines or heading of the passage checked, and Jev's noul for it"
 instructions = "instructions.md"
 scripts = "scripts"
@@ -49,22 +49,6 @@ default = "6"
 [[settings]]
 key = "CITE_REPOS"
 about = "local clones to read repository sources from, as owner/repo=/path pairs separated by commas; without one, clones beside the note's repository (and beside its main checkout) are found by their git remote"
-
-[[settings]]
-key = "WEB_KIT_DIR"
-about = "the web kit's folder, used to fetch and convert pages; by default the web kit installed beside this one"
-
-[[settings]]
-key = "AWS_KIT_DIR"
-about = "the aws kit's folder, used to read AWS Price List files; by default the aws kit installed beside this one"
-
-[[settings]]
-key = "GIT_KIT_DIR"
-about = "the git kit's folder, whose scope check the note check uses; by default the git kit installed beside this one"
-
-[[settings]]
-key = "WRITING_KIT_DIR"
-about = "the writing kit's folder, whose slop-lint gate the note check uses; by default the writing kit installed beside this one"
 
 [[sources]]
 kind = "module"

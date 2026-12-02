@@ -15,7 +15,7 @@ process.env.CITE_TEST_KEY = KEY;
 const PAGES = {
   "https://example.test/handbook": "# Handbook\n\n## Pay\n\nA constable is paid thirty dollars a month.\n\n## Bells\n\nThe bell rings at six.\n",
 };
-const webGet = async (url) => (PAGES[url] ? { ok: true, url, text: PAGES[url], title: "Handbook" } : { ok: false, url, status: 404, error: "HTTP 404" });
+const pageGet = async (url) => (PAGES[url] ? { ok: true, url, text: PAGES[url], title: "Handbook" } : { ok: false, url, status: 404, error: "HTTP 404" });
 
 /** A Jev stand-in: a passage backs the claim when it holds every word the test marks with [[...]]. */
 function fakeJev({ status = 200, calls = [] } = {}) {
@@ -33,7 +33,7 @@ function fakeJev({ status = 200, calls = [] } = {}) {
   };
 }
 
-const cite = (o = {}) => makeCite({ settings: { JEV_KEY_ENV: "CITE_TEST_KEY", WORKDIR: o.dir ?? process.cwd(), ...(o.settings ?? {}) }, webGet, fetchFn: fakeJev(o), ...(o.extra ?? {}) });
+const cite = (o = {}) => makeCite({ settings: { JEV_KEY_ENV: "CITE_TEST_KEY", WORKDIR: o.dir ?? process.cwd(), ...(o.settings ?? {}) }, pageGet, fetchFn: fakeJev(o), ...(o.extra ?? {}) });
 
 test("a sentence its source states is supported, with the passage that decided", async () => {
   const calls = [];
@@ -154,7 +154,7 @@ test("a file at a commit is read from a clone found beside the note's repository
   assert.equal(r.passage.why, "the cited lines");
 });
 
-test("a price list source is read through the price list reader, rows that share the sentence's numbers first", async () => {
+test("a price list source is read from the region file, rows that share the sentence's numbers first", async () => {
   const offer = { products: { A: { productFamily: "Bell", attributes: { usagetype: "EU-BellRing", location: "EU" } }, B: { productFamily: "Bell", attributes: { usagetype: "EU-BellPolish" } } }, terms: { OnDemand: { A: { t: { priceDimensions: { d: { description: "$0.06 per ring", unit: "Ring", pricePerUnit: { USD: "0.06" } } } } }, B: { t: { priceDimensions: { d: { description: "$9 per polish", unit: "Polish", pricePerUnit: { USD: "9" } } } } } } } };
   const priceLib = {
     BASE: "https://pricing.test",
@@ -196,12 +196,12 @@ test("links to repository files that name a branch are found; commits pass", asy
   assert.deepEqual(unpinned(text + "\nA fork: https://github.com/nobby/house/blob/main/x.tf", ["*/house"]).map((u) => u.repo), ["watch/house", "watch/house", "nobby/house"], "a repository under any owner");
 });
 
-test("the note check runs every part, reads the repository's settings and says what to fix", async () => {
+test("the citation check runs pinned links and citations, reads the repository's settings and says what to fix", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cite-gate-"));
   const git = (...a) => execFileSync("git", a, { cwd: root, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } }).trim();
   fs.mkdirSync(path.join(root, "docs"));
   fs.mkdirSync(path.join(root, ".ask-kit"));
-  fs.writeFileSync(path.join(root, ".ask-kit", "cite.json"), JSON.stringify({ notes: "^docs/[a-z-]+\\.md$", maxFiles: 1, pinned: ["watch/house"] }));
+  fs.writeFileSync(path.join(root, ".ask-kit", "cite.json"), JSON.stringify({ pinned: ["watch/house"] }));
   git("init", "-q", "-b", "main");
   git("add", ".");
   git("commit", "-qm", "settings");
@@ -209,25 +209,14 @@ test("the note check runs every part, reads the repository's settings and says w
   fs.writeFileSync(path.join(root, "docs", "pay.md"), "# Pay\n\nA constable is paid forty dollars a month ([handbook][h], checked 2026-11-30).\n\nThe rota is in [the house](https://github.com/watch/house/blob/main/rota.md).\n\n[h]: https://example.test/handbook\n");
   git("add", ".");
   git("commit", "-qm", "pay");
-  const scopes = [];
-  const importer = async (file) => {
-    if (file.endsWith("git.mjs")) return { makeGit: ({ cwd }) => ({ scope: async (o) => (scopes.push({ cwd, ...o }), { ok: true, changed: ["docs/pay.md"], outside: [], problems: [] }) }) };
-    return { make: () => ({ gate: async () => ({ ok: false, failOn: "error", findings: [{ line: 3 }] }), gateText: () => "slop-lint (fails on error): 1 finding(s). Fix each:\nline 3:1 P-TEST (error)" }) };
-  };
-  const kits = fs.mkdtempSync(path.join(os.tmpdir(), "cite-kits-"));
-  for (const k of ["git", "writing"]) {
-    fs.mkdirSync(path.join(kits, k));
-    fs.writeFileSync(path.join(kits, k, "ask-kit.toml"), `name = "${k}"\n`);
-  }
-  const c = makeCite({ settings: { JEV_KEY_ENV: "CITE_TEST_KEY", WORKDIR: root, GIT_KIT_DIR: path.join(kits, "git"), WRITING_KIT_DIR: path.join(kits, "writing") }, webGet, fetchFn: fakeJev(), importer });
-  const r = await c.gate({});
-  assert.equal(r.note, "docs/pay.md", "the note is found among the branch's changes");
+  const c = makeCite({ settings: { JEV_KEY_ENV: "CITE_TEST_KEY", WORKDIR: root }, pageGet, fetchFn: fakeJev() });
+  await assert.rejects(c.gate({}), /path=/, "the note is named");
+  const r = await c.gate({ path: "docs/pay.md" });
+  assert.equal(r.note, "docs/pay.md");
   assert.equal(r.settings, ".ask-kit/cite.json");
-  assert.deepEqual(scopes[0].allow, ["^docs/[a-z-]+\\.md$"]);
-  assert.equal(scopes[0].max, 1);
-  assert.deepEqual(r.parts.map((p) => [p.name, p.status]), [["scope", "pass"], ["writing", "fail"], ["pinned links", "fail"], ["citations", "fail"]]);
+  assert.deepEqual(r.parts.map((p) => [p.name, p.status]), [["pinned links", "fail"], ["citations", "fail"]]);
   const text = c.gateText(r);
-  assert.match(text, /: FAILS \(writing, pinned links, citations\)/);
+  assert.match(text, /: FAILS \(pinned links, citations\)/);
   assert.match(text, /line 5: github\.com\/watch\/house\/blob\/main/);
   assert.match(text, /NOT SUPPORTED/);
   assert.match(text, /Fix each part that fails/);
@@ -238,28 +227,61 @@ test("the note check runs every part, reads the repository's settings and says w
   git("commit", "-qm", "a branch cut before the settings");
   const older = readConfig(root, "main");
   assert.equal(older.file, ".ask-kit/cite.json on main", "a branch without the settings file reads them from its base");
-  assert.equal(older.values.maxFiles, 1);
+  assert.deepEqual(older.values.pinned, ["watch/house"]);
   git("checkout", "-q", "note");
 
-  const off = await c.gate({ lint: "off", citations: false, pinned: ["guild/thieves"] });
+  const off = await c.gate({ path: "docs/pay.md", citations: false, pinned: ["guild/thieves"] });
   assert.equal(off.ok, true, "parameters override the repository's settings");
-  assert.match(c.gateText(off), /PASSES/);
-
-  const missing = makeCite({ settings: { WORKDIR: root, GIT_KIT_DIR: "/nonexistent", WRITING_KIT_DIR: "/nonexistent" }, webGet, fetchFn: fakeJev(), importer: async () => ({}) });
-  const m = await missing.gate({ path: "docs/pay.md", citations: false, pinned: ["guild/thieves"] });
-  assert.equal(m.ok, true, "a part that cannot run is reported and does not fail");
-  assert.deepEqual(m.parts.filter((p) => p.status === "not run" && !/turned off/.test(p.why)).map((p) => p.name).sort(), ["scope", "writing"]);
-  assert.match(missing.gateText(m), /PASSES \(not run: scope, writing\)/);
+  assert.match(c.gateText(off), /PASSES$/m);
 });
 
-test("the note check reports citations as not run when Jev cannot be asked", async () => {
+test("the citation check reports citations as not run when Jev cannot be asked", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "cite-nokey-"));
   fs.writeFileSync(path.join(root, "pay.md"), "# Pay\n\nA constable is paid forty dollars a month ([handbook](https://example.test/handbook)).\n");
   delete process.env.CITE_ABSENT_KEY;
-  const c = makeCite({ settings: { JEV_KEY_ENV: "CITE_ABSENT_KEY", WORKDIR: root }, webGet, importer: async () => ({}) });
-  const r = await c.gate({ path: "pay.md", lint: "off" });
+  const c = makeCite({ settings: { JEV_KEY_ENV: "CITE_ABSENT_KEY", WORKDIR: root }, pageGet });
+  const r = await c.gate({ path: "pay.md" });
   const cites = r.parts.find((p) => p.name === "citations");
   assert.equal(cites.status, "not run");
   assert.match(cites.why, /no OpenRouter key/);
   assert.equal(r.ok, true);
+  assert.match(c.gateText(r), /PASSES \(not run: citations\)/);
+});
+
+test("a page is read with this kit's own reader: HTML as Markdown past a dropped nav, JSON, and refusals", async () => {
+  const { getPage, pageText } = await import("../lib/sources.mjs");
+  // Minified documentation pages leave out optional end tags. A dropped <nav> whose <li>s are never
+  // closed must still end at its own </nav>, so the article after it is read.
+  const html = `<html><head><title>The Night Watch</title></head><body><main><article><div><nav aria-label=Breadcrumbs><ul><li><a href=/>Home</a><li><span>Guards</span><li><span>Night Watch</span></ul></nav></div>
+<div><button type=button>On this page</button></div>
+<div class=markdown><header><h1>The Night Watch</h1></header><p>The Night Watch patrols the Shades after dark and answers to the Patrician.</p><p>Its sergeant keeps the duty roster.</div></article></main></body></html>`;
+  const answer = (type, body, status = 200) => async (url) => ({ ok: status < 300, status, url, hops: [{ url, status }], type, charset: "utf-8", body: Buffer.from(body), cut: false });
+  const page = await getPage("https://docs.test/watch", { get: answer("text/html", html) });
+  assert.equal(page.ok, true);
+  assert.equal(page.title, "The Night Watch");
+  assert.match(page.text, /# The Night Watch/, "the heading after the dropped nav is read");
+  assert.match(page.text, /patrols the Shades after dark/);
+  assert.match(page.text, /keeps the duty roster/, "a paragraph with no end tag is read");
+  assert.doesNotMatch(page.text, /On this page|Guards/, "the dropped nav and button stay out");
+  assert.match(pageText("https://x.test/a.json", "application/json", '{"bells":6}').text, /^```json\n\{\n "bells": 6\n\}\n```$/);
+  assert.deepEqual(await getPage("https://docs.test/gone", { get: answer("text/html", "", 404) }), { ok: false, url: "https://docs.test/gone", status: 404, error: "HTTP 404" });
+  const { guard } = await import("../lib/http.mjs");
+  await assert.rejects(guard("http://127.0.0.1/secret"), /private network/, "addresses on this machine are not read");
+  await assert.rejects(guard("file:///etc/passwd"), /not read/);
+});
+
+test("a price file is downloaded once a day and read one product and one term at a time", async () => {
+  const { download, scanOffer, shape } = await import("../lib/prices.mjs");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cite-prices-"));
+  const offer = { publicationDate: "2026-11-30", products: { A: { productFamily: "Bell", attributes: { usagetype: "EU-BellRing", servicecode: "AmazonBells", tone: "low" } } }, terms: { OnDemand: { A: { t: { effectiveDate: "2026-11-01", priceDimensions: { d: { description: "$0.06 per ring", unit: "Ring", pricePerUnit: { USD: "0.06" } } } } } } } };
+  let fetched = 0;
+  const fetchFn = async () => (fetched++, new Response(JSON.stringify(offer)));
+  const d = await download("https://pricing.test/offers/v1.0/aws/AmazonBells/current/eu-west-2/index.json", { dir, fetchFn });
+  await download("https://pricing.test/offers/v1.0/aws/AmazonBells/current/eu-west-2/index.json", { dir, fetchFn });
+  assert.equal(fetched, 1, "a file under a day old is not fetched again");
+  const products = new Map();
+  const rows = [];
+  const meta = await scanOffer(d.file, { onProduct: (sku, p) => products.set(sku, p), onTerms: (sku, terms) => { const p = products.get(sku); for (const term of Object.values(terms)) for (const dim of Object.values(term.priceDimensions)) rows.push(shape({ p: { family: p.productFamily, usagetype: p.attributes.usagetype, operation: null, attrs: p.attributes }, d: dim, term })); } });
+  assert.equal(meta.publicationDate, "2026-11-30");
+  assert.deepEqual(rows, [{ usagetype: "EU-BellRing", operation: null, family: "Bell", description: "$0.06 per ring", unit: "Ring", usd: 0.06, usdText: "0.06", effective: "2026-11-01", attributes: { tone: "low" } }]);
 });

@@ -11,20 +11,26 @@ misstate their sources. It changes nothing.
 - `git`. `gh`, signed in, for repository files with no local clone.
 - An OpenRouter key, named by settings: `JEV_KEY_FILE` (a `KEY=value` file) and `JEV_KEY_VAR`
   (the name in it), else the variable `JEV_KEY_ENV` names (default `OPENROUTER_API_KEY`).
-- ask-kit-web beside it for web pages; ask-kit-aws beside it for AWS Price List files. Without
-  them pages are read as crude text and price files cannot be read.
+- `pdftotext` (poppler) for cited PDFs. Nothing else: the kit reads every source with its own code.
 
 ## What it reads and runs
 
-- Web pages through the web kit's `get(url)` (Markdown, cached 15 minutes in the web kit's state).
+- Web pages with `lib/http.mjs` (GET over http and https, redirects, a timeout, a 20 MB cap, the
+  `HTTPS_PROXY`/`NO_PROXY` variables, and no address on this machine or a private network) and
+  `lib/html.mjs` (HTML to Markdown with no dependency: navigation, forms and buttons dropped, each
+  dropped element closed only by its own end tag, so a minified page whose list items have no end
+  tags is still read past its breadcrumbs). JSON is pretty-printed; a PDF goes through `pdftotext`;
+  a page with almost no text in its HTML is reported as drawn by JavaScript.
 - Repository files with `git show <ref>:<path>` in a local clone, then `git show origin/<ref>:<path>`,
   then `gh api repos/<o>/<r>/contents/<path>?ref=<ref>` with the raw media type, then
   raw.githubusercontent.com. A clone is found from `CITE_REPOS`, else among the folders beside the
   repository the note is in (and beside its main checkout when the note is in a worktree), by
   matching `git remote -v` against `github.com/<owner>/<repo>`. Folder pages: `git ls-tree` and
   the README, or `gh api` trees and readme.
-- Price List files through the aws kit's `lib/pricelist.mjs` (`getJson`, `download`, `scanOffer`,
-  `shape`), into the aws kit's state folder.
+- Price List files with `lib/prices.mjs`: the region index and the region file from
+  `https://pricing.us-east-1.amazonaws.com`, streamed to `<ask-kit state>/cite/pricelist` and kept a
+  day, then read by a small streaming JSON scanner (`scanOffer`) one product and one on-demand term
+  at a time, each price dimension shaped into a row (`shape`).
 - Files on disk relative to the note's folder.
 - Sends each claim, its context and up to 8 passages to `POST https://openrouter.ai/api/alpha/decisions`
   with the key in the `authorization` header. The key is read at each call, never returned or
@@ -34,7 +40,7 @@ misstate their sources. It changes nothing.
 
 `ask-kit.toml` with one `module` source named `cite` (`cite.mjs`, `api.d.ts`), the settings above
 plus `WORKDIR` (detected as the node process's folder), `JEV_MODEL`, `JEV_CONCURRENCY`,
-`CITE_REPOS`, `WEB_KIT_DIR` and `AWS_KIT_DIR`, and `reads = ["git show", "gh api repos"]`.
+and `CITE_REPOS`, and `reads = ["git show", "gh api repos"]`.
 
 `lib/markdown.mjs` parses a note: front matter, code fences, headings, reference definitions and
 footnotes, and a Sources or References section are not claims. Paragraphs, list items and table
@@ -70,18 +76,17 @@ lines. `report()` writes the text a person reads. Scripts: `check` (one sentence
 supported).
 
 `lib/pins.mjs` finds links to repository files whose ref is not 7 to 40 hex characters, for named
-repositories or all. `lib/gate.mjs` is the note check: it reads `.ask-kit/cite.json` at the
-repository root (parameters over it), loads the git kit's `makeGit` and the writing kit's `make`
-from their folders (`kitFolder`: the setting, beside this kit, then ask-kit's kits folder), runs
-`git.scope` when `notes` or `maxFiles` is set (finding the note among the changes when no `path` is
-given), then the writing kit's `gate`, the pin check and `note` at once. A kit that is missing, has
-no such function or throws makes its part "not run", never a failure. Script `gate` (`path`, `base`,
-`notes`, `max_files`, `pinned`, `lint`, `citations`; `fail` and `text` default to true).
+repositories (`owner/repo`, `*/repo`) or all. `lib/gate.mjs` is the citation check: it reads
+`.ask-kit/cite.json` at the repository root (from the base branch when the working tree has none;
+parameters over it), then runs the pin check and `note` on the named note. When every sentence is
+unsure because Jev could not be asked, the citations part is "not run", never a failure. Script
+`gate` (`path`, `pinned`, `citations`, `base`; `fail` and `text` default to true).
 
 Tests: `test/markdown.test.mjs` (the parser), `test/passages.test.mjs` (picking),
 `test/cite.test.mjs` (verdicts, notes, key handling, sources over a temporary git repository and a
-stand-in price reader, with a stand-in for Jev; pinned links; the note check over a temporary
-repository with stand-ins for the git and writing kits).
+stand-in price reader, with a stand-in for Jev; the page reader over stand-in responses, the
+dropped-nav page among them; the price file download and scan; pinned links; the citation check
+over a temporary repository).
 
 ## Bench
 

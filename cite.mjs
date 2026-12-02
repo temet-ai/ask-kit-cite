@@ -31,8 +31,8 @@ function whereOf(p, doc) {
   return [p.under, lines].filter(Boolean).join(", ") || doc.title || "";
 }
 
-export function makeCite({ settings = {}, push = () => {}, kitDir, config = {}, fetchFn, exec, webGet, priceLib, importer } = {}) {
-  const sources = makeSources({ settings, kitDir, push, exec, webGet, priceLib, ...(fetchFn ? { fetchFn } : {}) });
+export function makeCite({ settings = {}, push = () => {}, fetchFn, exec, pageGet, priceLib } = {}) {
+  const sources = makeSources({ settings, push, exec, pageGet, priceLib });
   const jev = makeJev({ settings, ...(fetchFn ? { fetchFn } : {}) });
   const workdir = path.resolve(settings.WORKDIR || process.cwd());
 
@@ -129,7 +129,7 @@ export function makeCite({ settings = {}, push = () => {}, kitDir, config = {}, 
   }
 
   const api = { check, note, claims, read: (address, o = {}) => sources.read(address, { base: workdir, ...o }), passages: async (sentence, address, o = {}) => (await gather(claimText(sentence), [].concat(address), o.base ? path.resolve(workdir, o.base) : workdir)).passages, thresholds: { yes: YES, no: NO }, model: jev.model, key: jev.keySource };
-  const g = makeGate({ cite: api, report, settings, config, kitDir, push, ...(importer ? { importer } : {}) });
+  const g = makeGate({ cite: api, report, settings });
   api.unpinned = (file, repos = ["*"]) => unpinned(fs.readFileSync(path.resolve(workdir, file), "utf8"), repos);
   api.gate = g.gate;
   api.gateText = g.text;
@@ -168,6 +168,6 @@ export function report(r) {
   return out.join("\n");
 }
 
-export function make({ settings = {}, push = () => {}, kitDir, config } = {}) {
-  return makeCite({ settings, push, kitDir, config });
+export function make({ settings = {}, push = () => {} } = {}) {
+  return makeCite({ settings, push });
 }

@@ -3,7 +3,7 @@
   "questions": [
     { "id": "supported-page", "q": "Does https://docs.python.org/3/library/functions.html#round support this sentence: \"round() rounds a value halfway between two integers to the even one.\"?", "expect": ["\\bsupported\\b", "noul|confidence", "even"] },
     { "id": "misstated-page", "q": "Does https://docs.python.org/3/library/functions.html#round support this sentence: \"round(2.5) returns 3, because round() always rounds halves up.\"?", "expect": ["not supported|unsupported|does not", "noul|confidence"] },
-    { "id": "file-at-commit", "q": "Does the file https://github.com/temet-ai/ask-kit-aws/blob/39a2b8d059d9461c45c951113c765cf128d632c1/lib/pricelist.mjs say that downloaded price files are kept for a day?", "expect": ["\\bsupported\\b", "24|day|MAX_AGE"] },
+    { "id": "file-at-commit", "q": "Does the file https://github.com/temet-ai/ask-kit-cite/blob/fa84dfbd06a6d01deb7e3c959c38246213f9d87d/lib/judge.mjs say that a noul of 0.7 or more counts as supported?", "expect": ["\\bsupported\\b", "0\\.7|YES"] },
     { "id": "shot-check", "do": "check", "params": { "sentence": "round() rounds a value halfway between two integers to the even one.", "source": "https://docs.python.org/3/library/functions.html#round" }, "expect": ["\"verdict\":\\s*\"supported\""] }
   ]
 }

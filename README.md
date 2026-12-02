@@ -15,16 +15,14 @@ Questions it answers:
 - Does this page say what my sentence says?
 - Does this file, at this commit, back this sentence?
 - Which sentences of this design note misstate their sources?
-- Is this note ready to push: does the branch change only the note, does slop-lint pass, do its
-  links to repository files name a commit, and is every cited sentence supported?
+- Are this note's citations ready to push: do its links to repository files name a commit, and is
+  every cited sentence supported?
 
 ## Install
 
-You need [ask-kit](https://github.com/temet-ai/ask-kit#set-it-up), `git`, an OpenRouter key, and two
-other kits for some sources: [ask-kit-web](https://github.com/temet-ai/ask-kit-web) to read web
-pages (without it pages are read as crude text) and
-[ask-kit-aws](https://github.com/temet-ai/ask-kit-aws) for AWS Price List files. `gh`, signed in,
-reads repository files when there is no local clone.
+You need [ask-kit](https://github.com/temet-ai/ask-kit#set-it-up), Node.js, `git` and an OpenRouter
+key. `gh`, signed in, reads repository files when there is no local clone, and `pdftotext`
+(poppler) reads cited PDFs. The kit reads every source with its own code.
 
 ```sh
 ask-kit kit install temet-ai/ask-kit-cite
@@ -44,7 +42,6 @@ Set these in ask-kit's config under `domains.cite.settings`, or as environment v
 | `JEV_MODEL` | the Jev model | `typesafe/jev-1.14-20261014` |
 | `JEV_CONCURRENCY` | Jev requests at once when a note is checked | `6` |
 | `CITE_REPOS` | local clones for repository sources, as `owner/repo=/path` pairs separated by commas | found beside the note's repository |
-| `WEB_KIT_DIR`, `AWS_KIT_DIR`, `GIT_KIT_DIR`, `WRITING_KIT_DIR` | where the web, aws, git and writing kits are | beside this kit |
 
 The kit reads the key from where the settings point at each call, so a changed key works without a
 restart. It never returns, logs or copies the key.
@@ -70,56 +67,50 @@ misstate their sources?".
 
 ## The note check
 
-`gate` is the whole check a note must pass before it is pushed or merged, as one command for a
+`gate` is the citation check a note must pass before it is pushed or merged, as one command for a
 pre-push step, a CI job or a merge stage:
 
 ```sh
-ask-kit run cite gate                       # the note is found among the branch's changes
-ask-kit run cite gate path=docs/design.md   # or named
+ask-kit run cite gate path=docs/design.md
 ```
 
-It runs four parts and reports each as passes, FAILS or not run:
+It runs two parts and reports each as passes, FAILS or not run:
 
-| Part | What it checks | Which kit |
-|---|---|---|
-| scope | the branch changes only files matching `notes`, at most `maxFiles` of them, and the named note among them | git (`scope`) |
-| writing | `slop-lint` finds nothing at the `lint` severity or above, as `slop-lint --fail-on` decides | writing (`gate`) |
-| pinned links | every link to a file of a `pinned` repository (`github.com/<o>/<r>/blob/<ref>/...`, `tree`, `raw`, `raw.githubusercontent.com`) names a commit, not a branch: a branch link drifts from what the note cited | this kit |
-| citations | no cited sentence is not supported by its source; unsure ones are printed, not failed | this kit (`note`) |
+| Part | What it checks |
+|---|---|
+| pinned links | every link to a file of a `pinned` repository (`github.com/<o>/<r>/blob/<ref>/...`, `tree`, `raw`, `raw.githubusercontent.com`) names a commit, not a branch: a branch link drifts from what the note cited |
+| citations | no cited sentence is not supported by its source; unsure ones are printed, not failed |
 
-It exits 1 when a part fails, with what to fix under each. A part that cannot run here (a kit not
-installed, `slop-lint` missing, no Jev key or no answer from Jev for any sentence) is reported as
-not run and does not fail the check.
+It exits 1 when a part fails, with what to fix under each. When Jev cannot be asked (no key, or no
+answer for any sentence) the citations part is reported as not run and does not fail the check.
 
-What differs per repository goes in `.ask-kit/cite.json` at its root; parameters (`base`, `notes`,
-`max_files`, `pinned`, `lint`, `citations`) override it:
+Which repositories' links must name a commit goes in `.ask-kit/cite.json` at the repository's root;
+parameters (`pinned`, `citations`) override it:
 
 ```json
 {
-  "notes": "^docs/[a-z0-9-]*\\.md$",
-  "maxFiles": 1,
-  "base": "origin/main",
-  "pinned": ["owner/repo"],
-  "lint": "error",
+  "pinned": ["owner/repo", "*/other-repo"],
   "citations": true
 }
 ```
 
-A branch cut before the file was added reads it from the base branch. Without `notes` or
-`maxFiles` the scope part is not run and `path` must name the note. `pinned`
-takes `owner/repo`, `*/repo` (that repository under any owner, so its forks too) or `*`, and
-defaults to `["*"]`, every GitHub repository; `lint: "off"` and `citations: false` turn a part off.
+`pinned` takes `owner/repo`, `*/repo` (that repository under any owner, so its forks too) or `*`,
+and defaults to `["*"]`, every GitHub repository; `citations: false` checks the links only. A branch
+cut before the file was added reads it from the base branch (`base`, default `origin/main`).
 
 ## What a source can be
 
-- A web page: read through the web kit and converted to Markdown.
+- A web page: fetched over HTTP(S) and converted to Markdown; a PDF through `pdftotext`. Addresses
+  on this machine or a private network are not read, since what the kit reads goes to a cloud model.
 - A file at a commit: `https://github.com/<owner>/<repo>/blob/<sha>/<path>#L10-L20`, or
   `git:<folder or owner/repo>@<ref>:<path>#L10-L20`. Read with `git show <ref>:<path>` in a local
   clone, else `gh api`, else the raw file. A clone is found among the folders beside the note's
   repository (and beside its main checkout, when the note is in a worktree) by its `origin` remote.
 - A repository or folder page on GitHub: its file list and README.
 - An AWS Price List file (`https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<Offer>/current/<region>/index.json`,
-  or `aws-price:<Offer>/<region>`): the price rows that share the sentence's words and numbers.
+  or `aws-price:<Offer>/<region>`): the public bulk file, downloaded over HTTPS and kept a day in
+  ask-kit's state folder (`~/.local/state/ask-kit/cite/pricelist`), read as the price rows that share
+  the sentence's words and numbers. No AWS account is needed.
 - A path, read from disk beside the note, with `#heading` taken as the section to look in.
 
 ## How a note is read

@@ -9,10 +9,10 @@ How to work:
   sentence are its sources; pass `refs` when it uses reference-style links (`[text][label]`).
 - A note: `scripts.run("note", { path })`. It returns the unsupported and unsure sentences with
   the passage that decided each; `text: true` gives the same as a report a person reads.
-- Whether a note is ready to push: `scripts.run("gate", { path })` (path is optional when the
-  repository's `.ask-kit/cite.json` names where notes live). It runs scope, slop-lint, pinned links
-  and citations and fails with the report when one fails; pass `fail: false` to get the report back
-  instead. Report each part as the kit gives it, and a part that did not run with its reason.
+- Whether a note's citations are ready to push: `scripts.run("gate", { path })`. It checks that
+  links to repository files name a commit and that no cited sentence is unsupported, and fails with
+  the report when one part fails; pass `fail: false` to get the report back instead. Report each
+  part as the kit gives it, and a part that did not run with its reason.
 - Code decides, not you: noul >= 0.7 is supported, <= 0.3 is not supported, anything between is
   unsure. Report the verdict as the kit gives it, with the noul and confidence. Never turn an unsure
   into a yes or a no by your own reading; say what the passage says and leave the call to the caller.

@@ -1,6 +1,6 @@
 // Does a cited source say what a sentence says? Code reads the source (a web page, a file in a
 // repository at a commit, an AWS Price List file), picks the passages most likely to bear on the
-// sentence, and asks Jev one narrow question per passage: does this passage state what the sentence
+// sentence, and asks Jev one narrow question per passage: does this passage back what the sentence
 // says. Code decides: supported, not supported, or unsure between the two bands. For a markdown
 // note, every sentence that carries a citation is checked, and the unsupported and unsure ones are
 // listed with the passage that decided.

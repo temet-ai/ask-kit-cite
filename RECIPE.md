@@ -52,7 +52,7 @@ repository or folder page with no "checked" date.
 and code into 40-line windows every 30 lines. It ranks them with BM25 over the claim's terms
 (numbers weigh 2.5, dotted or dashed names 1.8), plus 20 times the share of a quoted phrase a
 passage holds. `pick` takes, in order: the cited lines whole (60 or fewer) or their two best
-windows; the best passage under the `#fragment` heading; the best passage if none yet; one passage
+windows; the best passage under the `#fragment` heading, or, when the anchor names a term rather than a heading, the entry that starts with that term (to the next heading, about 2,400 characters); the best passage if none yet; one passage
 for each exact string of the claim (a quoted phrase or a code span, spacing ignored) not yet held;
 then the best of the rest, up to 5 for one source or 3 each for several.
 

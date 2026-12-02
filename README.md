@@ -111,7 +111,7 @@ sources you may not send to OpenRouter.
 ## Costs
 
 Jev is billed on input tokens. A sentence costs about USD 0.0002; a note of 160 cited sentences
-cost USD 0.025 and took 15 seconds.
+cost USD 0.024 and took 15 seconds.
 
 ## How well it works
 
@@ -120,20 +120,23 @@ said misstate their cited source, and 16 that a later reviewer checked and passe
 
 | | right | wrong | unsure |
 |---|---|---|---|
-| misstated (22) | 10 | 5 | 7 |
-| checked and passed (16) | 10 | 2 | 4 |
+| misstated (22) | 11 | 6 | 5 |
+| checked and passed (16) | 10 | 3 | 3 |
 
-Of the 12 sentences it called not supported, 10 were misstated. The 5 misstated sentences it
-passed are close to their source but widen it: a default stated as a rule, a rollout stated as
-done, a rule for one kind of policy stated for all, or one team's step given to another.
+Of the 14 sentences it called not supported, 11 were misstated. The 6 misstated sentences it
+passed are close to their source but widen or shift it: a default stated as a rule, a rollout
+stated as done, a rule for one kind of policy stated for all, a reset to defaults stated as a
+removal, or one team's step given to another.
 
-On one whole note that had already passed review (160 cited sentences), it called 8 not supported.
-Checked against the sources by a separate reader, 5 of the 8 state something their source does not
-say (a fact the source lacks, a wrong count, a wrong subnet size) and 3 are false alarms: two join
-facts from several examples on one long page, one states an absence the cited page cannot show.
-It listed 30 as unsure (6 table cells, 4 uncited sentences, 20 that Jev could not call) and skipped 9.
+On one whole note that had already passed review (160 cited sentences), it called 9 not supported.
+Checked against the sources by a separate reader, 5 of them state something their source does not
+say (a fact the source lacks, a wrong count, a wrong subnet size), 3 are false alarms (two join
+facts from several examples on one long page, one states an absence the cited page cannot show),
+and one compares the source with something it does not describe. It listed 30 as unsure (5 table
+cells, 4 uncited sentences, 21 that Jev could not call) and skipped 9.
 
-Jev's answers vary a little between runs, so a sentence near 0.3 or 0.7 can change verdict.
+Jev's answers vary a little between runs: one misstated sentence scored 0.74, 0.68 and 0.82 on three
+runs of the same code, so a sentence near 0.3 or 0.7 can change verdict.
 
 ## Tests
 

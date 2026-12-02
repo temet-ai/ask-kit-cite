@@ -56,3 +56,13 @@ test("a long cited range is cut into windows and the best ones kept", () => {
   assert.ok(ps.length >= 3);
   assert.ok(ps.every((p) => p.to - p.from < 40));
 });
+
+test("an anchor that names a term, not a heading, puts that term's entry first, whole", async () => {
+  const { termPassage } = await import("../lib/passages.mjs");
+  const DOC = "# Built-in bells\n\n**ring**(*times*)\n\nRing the bell.\n\n**toll**(*times*, *slowly=False*)\n\nToll the bell. If *slowly* is true, wait a minute between strokes.\n\n**zing**()\n";
+  const t = termPassage(DOC, "toll");
+  assert.equal(t.from, 7);
+  assert.match(t.text, /wait a minute/);
+  const [first] = pick("toll waits a minute between strokes when slowly is set", { kind: "url", text: DOC, fragment: "toll" }, { max: 2 });
+  assert.equal(first.why, "at #toll");
+});

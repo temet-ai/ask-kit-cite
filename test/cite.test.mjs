@@ -193,6 +193,7 @@ test("links to repository files that name a branch are found; commits pass", asy
   ].join("\n");
   assert.deepEqual(unpinned(text, ["watch/house"]).map((u) => [u.line, u.ref]), [[1, "main"], [2, "dev"]]);
   assert.deepEqual(unpinned(text).map((u) => u.repo), ["watch/house", "watch/house", "guild/thieves"], "every GitHub repository by default");
+  assert.deepEqual(unpinned(text + "\nA fork: https://github.com/nobby/house/blob/main/x.tf", ["*/house"]).map((u) => u.repo), ["watch/house", "watch/house", "nobby/house"], "a repository under any owner");
 });
 
 test("the note check runs every part, reads the repository's settings and says what to fix", async () => {

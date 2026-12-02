@@ -43,7 +43,7 @@ declare const cite: {
   // The passages the kit would send to Jev for a sentence and its sources, without asking Jev.
   passages(sentence: string, address: string | string[], o?: { base?: string }): Promise<(Passage & { score: number; from?: number; to?: number; under?: string })[]>;
 
-  // Links in a file to files of the named repositories ("owner/repo", or "*" for all) whose ref is not a commit.
+  // Links in a file to files of the named repositories ("owner/repo", "*/repo" for any owner, or "*" for all) whose ref is not a commit.
   unpinned(path: string, repos?: string[]): { line: number; repo: string; ref: string; link: string }[];
 
   // The note check: scope (git kit), slop-lint (writing kit), pinned links, citations. Settings from the repository's .ask-kit/cite.json,

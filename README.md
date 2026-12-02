@@ -135,8 +135,8 @@ facts from several examples on one long page, one states an absence the cited pa
 and one compares the source with something it does not describe. It listed 30 as unsure (5 table
 cells, 4 uncited sentences, 21 that Jev could not call) and skipped 9.
 
-Jev's answers vary a little between runs: one misstated sentence scored 0.74, 0.68 and 0.82 on three
-runs of the same code, so a sentence near 0.3 or 0.7 can change verdict.
+Jev's answers vary a little between runs, as TypeSafe's guidance says, so a sentence that scores
+near 0.3 or 0.7 can change verdict from one run to the next.
 
 ## Tests
 

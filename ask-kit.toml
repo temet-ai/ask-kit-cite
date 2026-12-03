@@ -16,6 +16,7 @@ instructions = "instructions.md"
 scripts = "scripts"
 bench = "bench/questions.json"
 reads = ["git show", "gh api repos"]
+fits = ["*.md"]
 
 [[settings]]
 key = "WORKDIR"
